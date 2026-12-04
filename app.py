@@ -1,4 +1,4 @@
-import streamlit as st
+app_code = """import streamlit as st
 import sys
 import subprocess
 
@@ -115,7 +115,8 @@ if check_password():
         df["MACD"] = ema12 - ema26
         df["MACD_SIGNAL"] = df["MACD"].ewm(span=9, adjust=False).mean()
 
-        tr = pd.concat([df["high"] - df["low"], (df["high"]-close.shift(1)).abs(), (df["low"-close.shift(1)).abs()], axis=1).max(axis=1)
+        # HATA DÜZELTİLDİ: Parantez hatası giderildi
+        tr = pd.concat([df["high"] - df["low"], (df["high"]-close.shift(1)).abs(), (df["low"]-close.shift(1)).abs()], axis=1).max(axis=1)
         df["ATR"] = tr.ewm(alpha=1/14, adjust=False).mean()
         df["VOLUME_MA"] = df["volume"].rolling(20).mean()
         df["CVD"] = (2 * df["taker_buy_base"] - df["volume"]).cumsum()
@@ -153,7 +154,7 @@ if check_password():
         score += 1 if last["EMA20"] > last["EMA50"] else -1
         reasons.append("EMA bullish" if last["EMA20"] > last["EMA50"] else "EMA bearish")
         score += 1 if last["RSI"] > 50 else -1
-        reasons.append("RSI positive" if last["RSI"] > 50 else "RSI negative")
+        reasons.append("RSI positive" if last["RSI"].item() > 50 if hasattr(last["RSI"], 'item') else last["RSI"] > 50 else "RSI negative")
         score += 1 if last["MACD"] > last["MACD_SIGNAL"] else -1
         reasons.append("MACD bullish" if last["MACD"] > last["MACD_SIGNAL"] else "MACD bearish")
         score += 1 if last["CVD"] > previous["CVD"] else -1
@@ -199,8 +200,8 @@ if check_password():
         p = st.session_state["positions"].pop(symbol)
         exit_price = exit_price * (1 - CONFIG["slippage"]) if p["direction"] == "LONG" else exit_price * (1 + CONFIG["slippage"])
 
-        gross_pnl = (exit_price - p["entry"]) * p["quantity"] if p["direction"] == "LONG" else (p["entry"] - exit_price) * p["quantity"]
-        exit_fee = (exit_price * p["quantity" ] * CONFIG["trading_fee"])
+        gross_pnl = (exit_price - p["entry"]) * p["quantity"] if p["direction"].upper() == "LONG" else (p["entry" ] - exit_price) * p["quantity"]
+        exit_fee = (exit_price * p["quantity"] * CONFIG["trading_fee"])
         net_pnl = gross_pnl - exit_fee - p["entry_fee"]
 
         st.session_state["balance"] += p["margin"] + gross_pnl - exit_fee
@@ -330,3 +331,7 @@ if check_password():
         st.dataframe(pd.DataFrame(st.session_state["trade_history"]))
     else:
         st.info("Henüz kapatılmış bir işlem bulunmuyor.")
+"""
+
+with open("app.py", "w") as f:
+    f.write(app_code)
