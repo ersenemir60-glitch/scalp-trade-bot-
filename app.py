@@ -1,4 +1,18 @@
 import streamlit as st
+import sys
+import subprocess
+
+# --- OTOMATİK KÜTÜPHANE KURULUM VE KONTROL MEKANİZMASI ---
+# Streamlit Cloud üzerinde kütüphane eksikliği (ModuleNotFoundError) hatasını önler
+for package in ["matplotlib", "mplfinance", "requests", "pandas", "numpy", "six"]:
+    try:
+        __import__(package)
+    except ImportError:
+        try:
+            subprocess.check_call([sys.executable, "-m", "pip", "install", package])
+        except Exception as e:
+            pass
+
 import pandas as pd
 import numpy as np
 import requests
@@ -101,7 +115,7 @@ if check_password():
         df["MACD"] = ema12 - ema26
         df["MACD_SIGNAL"] = df["MACD"].ewm(span=9, adjust=False).mean()
 
-        tr = pd.concat([df["high"] - df["low"], (df["high"]-close.shift(1)).abs(), (df["low"]-close.shift(1)).abs()], axis=1).max(axis=1)
+        tr = pd.concat([df["high"] - df["low"], (df["high"]-close.shift(1)).abs(), (df["low"-close.shift(1)).abs()], axis=1).max(axis=1)
         df["ATR"] = tr.ewm(alpha=1/14, adjust=False).mean()
         df["VOLUME_MA"] = df["volume"].rolling(20).mean()
         df["CVD"] = (2 * df["taker_buy_base"] - df["volume"]).cumsum()
@@ -186,7 +200,7 @@ if check_password():
         exit_price = exit_price * (1 - CONFIG["slippage"]) if p["direction"] == "LONG" else exit_price * (1 + CONFIG["slippage"])
 
         gross_pnl = (exit_price - p["entry"]) * p["quantity"] if p["direction"] == "LONG" else (p["entry"] - exit_price) * p["quantity"]
-        exit_fee = (exit_price * p["quantity"] * CONFIG["trading_fee"])
+        exit_fee = (exit_price * p["quantity" ] * CONFIG["trading_fee"])
         net_pnl = gross_pnl - exit_fee - p["entry_fee"]
 
         st.session_state["balance"] += p["margin"] + gross_pnl - exit_fee
@@ -275,7 +289,7 @@ if check_password():
                         pnl_val = (p["entry"] - live_p) * p["quantity"]
 
                     # SL/TP tetikleyici kontrolü
-                    if p["direction"] == "LONG" and live_p <= p["stop"]: 
+                    if p["direction"] == "LONG" and live_p <= p["stop"]:
                         close_position(sym, p["stop"], "STOP LOSS")
                     elif p["direction"] == "LONG" and live_p >= p["target"]:
                         close_position(sym, p["target"], "TAKE PROFIT")
@@ -315,4 +329,4 @@ if check_password():
     if st.session_state["trade_history"]:
         st.dataframe(pd.DataFrame(st.session_state["trade_history"]))
     else:
-        st.info("Henüz kapatılmış bir işlem bulunmamıyor.")
+        st.info("Henüz kapatılmış bir işlem bulunmuyor.")
