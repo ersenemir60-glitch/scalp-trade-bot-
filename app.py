@@ -3,7 +3,8 @@ import sys
 import subprocess
 
 # --- OTOMATİK KÜTÜPHANE KURULUM VE KONTROL MEKANİZMASI ---
-for package in ["matplotlib", "mplfinance", "requests", "pandas", "numpy", "six"]:
+# Streamlit Cloud üzerinde eksik kütüphane hatalarını kesin olarak önler
+for package in ["pandas", "numpy", "requests", "matplotlib", "mplfinance", "six"]:
     try:
         __import__(package)
     except ImportError:
@@ -121,7 +122,7 @@ if check_password():
         return df
 
     def find_support_resistance_levels(df, window=15):
-        highs, lows = df[\'high\'].values, df[\'low\'].values
+        highs, lows = df['high'].values, df['low'].values
         supports, resistances = [], []
         for i in range(window, len(df) - window):
             if lows[i] == min(lows[i - window : i + window + 1]):
@@ -132,14 +133,14 @@ if check_password():
 
     def get_market_sentiment_score(symbol):
         try:
-            encoded_query = quote(f"{symbol.replace(\'USDT\', \'\')} cryptocurrency news")
+            encoded_query = quote(f"{symbol.replace('USDT', '')} cryptocurrency news")
             url = f"https://news.google.com/rss/search?q={encoded_query}&hl=en-US&gl=US&ceid=US:en"
             r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
             root = ET.fromstring(r.content)
             total_score = 0
-            for item in root.findall(\'.//item\')[:10]:
-                title = item.find(\'title\').text.lower()
-                total_score += sum(1 for w in [\'bullish\', \'launch\', \'upgrade\', \'partnership\', \'buy\', \'growth\', \'gain\', \'support\'] if w in title) - sum(1 for w in [\'bearish\', \'hack\', \'exploit\', \'scam\', \'ban\', \'dump\', \'drop\'] if w in title)
+            for item in root.findall('.//item')[:10]:
+                title = item.find('title').text.lower()
+                total_score += sum(1 for w in ['bullish', 'launch', 'upgrade', 'partnership', 'buy', 'growth', 'gain', 'support'] if w in title) - sum(1 for w in ['bearish', 'hack', 'exploit', 'scam', 'ban', 'dump', 'drop'] if w in title)
             return max(-5, min(5, total_score))
         except:
             return 0
@@ -152,7 +153,7 @@ if check_password():
         score += 1 if last["EMA20"] > last["EMA50"] else -1
         reasons.append("EMA bullish" if last["EMA20"] > last["EMA50"] else "EMA bearish")
 
-        rsi_val = last["RSI"].item() if hasattr(last["RSI"], \'item\') else last["RSI"]
+        rsi_val = last["RSI"].item() if hasattr(last["RSI"], 'item') else last["RSI"]
         score += 1 if rsi_val > 50 else -1
         reasons.append("RSI positive" if rsi_val > 50 else "RSI negative")
 
@@ -192,7 +193,7 @@ if check_password():
         st.session_state["positions"][symbol] = {
             "symbol": symbol, "direction": direction, "entry": entry, "quantity": quantity,
             "leverage": leverage, "margin": allocated_usdt, "stop": stop, "target": target,
-            "entry_fee": entry_fee, "opened_at": datetime.now(timezone.utc).strftime(\'%Y-%m-%d %H:%M:%S\')
+            "entry_fee": entry_fee, "opened_at": datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
         }
         st.success(f"🚀 {symbol} {direction} Pozisyonu Başarıyla Açıldı!")
 
@@ -201,14 +202,14 @@ if check_password():
         p = st.session_state["positions"].pop(symbol)
         exit_price = exit_price * (1 - CONFIG["slippage"]) if p["direction"] == "LONG" else exit_price * (1 + CONFIG["slippage"])
 
-        gross_pnl = (exit_price - p["entry"]) * p["quantity"] if p["direction"] == "LONG" else (p["entry" ] - exit_price) * p["quantity"]
+        gross_pnl = (exit_price - p["entry"]) * p["quantity" ] if p["direction"] == "LONG" else (p["entry" ] - exit_price) * p["quantity"]
         exit_fee = (exit_price * p["quantity"] * CONFIG["trading_fee"])
         net_pnl = gross_pnl - exit_fee - p["entry_fee"]
 
         st.session_state["balance"] += p["margin"] + gross_pnl - exit_fee
         st.session_state["trade_history"].append({
             "symbol": symbol, "direction": p["direction"], "entry": p["entry"], "exit": exit_price,
-            "net_pnl": net_pnl, "reason": reason, "time": datetime.now().strftime(\'%Y-%m-%d %H:%M:%S\')
+            "net_pnl": net_pnl, "reason": reason, "time": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         })
         st.warning(f"🔴 {symbol} Pozisyonu Kapatıldı ({reason}). Net PnL: {net_pnl:+.2f} USDT")
 
@@ -221,9 +222,9 @@ if check_password():
     locked_margin = sum(p["margin"] for p in st.session_state["positions"].values())
     total_pnl = sum(t["net_pnl" ] for t in st.session_state["trade_history"])
 
-    col1.metric("Cüzdan Serbest Bakiye", f"{st.session_state[\'balance\']:.2f} USDT")
+    col1.metric("Cüzdan Serbest Bakiye", f"{st.session_state['balance']:.2f} USDT")
     col2.metric("Pozisyondaki Teminatlar", f"{locked_margin:.2f} USDT")
-    col3.metric("Toplam Hesap Değeri", f"{(st.session_state[\'balance\'] + locked_margin):.2f} USDT")
+    col3.metric("Toplam Hesap Değeri", f"{(st.session_state['balance'] + locked_margin):.2f} USDT")
     col4.metric("Kapatılan Net PnL", f"{total_pnl:+.2f} USDT")
 
     # --- SOL SÜTUN: MANUEL İŞLEMLER VE PİYASA TARAYICI ---
@@ -267,11 +268,11 @@ if check_password():
                         })
             if active_signals:
                 best = max(active_signals, key=lambda x: abs(x["score"]))
-                st.success(f"⭐ En İyi Fırsat: {best[\'symbol\']} ({best[\'direction\']}) | Skor: {best[\'score\']}")
-                if best[\'symbol\'] in st.session_state["positions"]:
+                st.success(f"⭐ En İyi Fırsat: {best['symbol']} ({best['direction']}) | Skor: {best['score']}")
+                if best['symbol'] in st.session_state["positions"]:
                     st.info("Zaten açık bir pozisyon mevcut.")
                 else:
-                    open_leveraged_position(best[\'symbol\'], best[\'direction\'], best[\'price\'], best[\'atr\'], 150.0, 10)
+                    open_leveraged_position(best['symbol'], best['direction'], best['price'], best['atr'], 150.0, 10)
             else:
                 st.warning("Kriterleri sağlayan güvenli bir sinyal bulunamadı.")
 
@@ -300,7 +301,7 @@ if check_password():
                     elif p["direction"] == "SHORT" and live_p <= p["target"]:
                         close_position(sym, p["target"], "TAKE PROFIT")
 
-                    st.markdown(f"**{sym} ({p[\'direction\']})** | Kaldıraç: {p[\'leverage\']}x | PnL: **{pnl_val:+.2f} USDT** | Giriş: {p[\'entry\']:.3f} | Anlık: {live_p:.3f}")
+                    st.markdown(f"**{sym} ({p['direction']})** | Kaldıraç: {p['leverage']}x | PnL: **{pnl_val:+.2f} USDT** | Giriş: {p['entry']:.3f} | Anlık: {live_p:.3f}")
                     if st.button(f"❌ Kapat {sym}"):
                         close_position(sym, live_p, "Manuel Kapatma")
         else:
@@ -314,14 +315,14 @@ if check_password():
         if df_g is not None:
             df_g = add_indicators(df_g)
             plot_df = df_g.tail(40).copy()
-            plot_df.set_index(\'time\', inplace=True)
-            plot_df.index.name = \'Date\'
-            plot_df.rename(columns={\'open\': \'Open\', \'high\': \'High\', \'low\': \'Low\', \'close\': \'Close\', \'volume\': \'Volume\'}, inplace=True)
+            plot_df.set_index('time', inplace=True)
+            plot_df.index.name = 'Date'
+            plot_df.rename(columns={'open': 'Open', 'high': 'High', 'low': 'Low', 'close': 'Close', 'volume': 'Volume'}, inplace=True)
 
             # Mplfinance ile Grafik Hazırlama
             fig, axlist = mpf.plot(
-                plot_df, type=\'candle\', style=\'charles\', volume=True, returnfig=True,
-                title=f"{g_symbol} - EMA 20/50 ve Hacim", ylabel=\'Fiyat (USDT)\', ylabel_lower=\'Hacim\', figsize=(12, 6)
+                plot_df, type='candle', style='charles', volume=True, returnfig=True,
+                title=f"{g_symbol} - EMA 20/50 ve Hacim", ylabel='Fiyat (USDT)', ylabel_lower='Hacim', figsize=(12, 6)
             )
             st.pyplot(fig)
 
@@ -337,4 +338,4 @@ if check_password():
 with open("app.py", "w") as f:
     f.write(app_code)
 
-print("✅ 'app.py' başarıyla diske kaydedildi!")
+print("✅ matplotlib korumalı yeni 'app.py' başarıyla diske kaydedildi!")
